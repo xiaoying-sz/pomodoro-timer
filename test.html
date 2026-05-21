@@ -254,29 +254,45 @@
     <div class="glow"></div>
     <div id="root"></div>
     <script>
+        // Constants - defined outside component to avoid recreation
+        const MODES = {
+            work: { label: '专注时间', color: '#ff6b6b', bg: 'rgba(255, 107, 107, 0.12)' },
+            shortBreak: { label: '短暂休息', color: '#4ecdc4', bg: 'rgba(78, 205, 196, 0.12)' },
+            longBreak: { label: '长休息', color: '#95e1d3', bg: 'rgba(149, 225, 211, 0.12)' }
+        };
+
+        const TIME_CONFIG = {
+            work: 25 * 60,
+            shortBreak: 5 * 60,
+            longBreak: 15 * 60
+        };
+
+        const CIRCUMFERENCE = 2 * Math.PI * 75;
+
+        // Utility functions - pure, defined outside component
+        const formatTime = (seconds) => {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        };
+
+        const getNextMode = (currentMode, completedCount) => {
+            if (currentMode === 'work') {
+                const newCount = completedCount + 1;
+                return newCount % 3 === 0 ? 'longBreak' : 'shortBreak';
+            }
+            return 'work';
+        };
+
+        const getTimeForMode = (mode) => TIME_CONFIG[mode];
+
         function App() {
             const [mode, setMode] = React.useState('work');
-            const [timeLeft, setTimeLeft] = React.useState(25 * 60);
+            const [timeLeft, setTimeLeft] = React.useState(TIME_CONFIG.work);
             const [isRunning, setIsRunning] = React.useState(false);
             const [completedPomodoros, setCompletedPomodoros] = React.useState(0);
 
-            const modeColors = {
-                work: { label: '专注时间', color: '#ff6b6b', bg: 'rgba(255, 107, 107, 0.12)', gradient: '#ff6b6b' },
-                shortBreak: { label: '短暂休息', color: '#4ecdc4', bg: 'rgba(78, 205, 196, 0.12)', gradient: '#4ecdc4' },
-                longBreak: { label: '长休息', color: '#95e1d3', bg: 'rgba(149, 225, 211, 0.12)', gradient: '#95e1d3' }
-            };
-
-            const getTotalTime = () => {
-                if (mode === 'work') return 25 * 60;
-                if (mode === 'shortBreak') return 5 * 60;
-                return 15 * 60;
-            };
-
-            const formatTime = (seconds) => {
-                const mins = Math.floor(seconds / 60);
-                const secs = seconds % 60;
-                return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-            };
+            const currentMode = MODES[mode];
 
             React.useEffect(() => {
                 let interval = null;
@@ -286,30 +302,26 @@
                     }, 1000);
                 } else if (timeLeft === 0 && isRunning) {
                     setIsRunning(false);
+                    const nextMode = getNextMode(mode, completedPomodoros);
+                    setMode(nextMode);
+                    setTimeLeft(getTimeForMode(nextMode));
                     if (mode === 'work') {
-                        const newCount = completedPomodoros + 1;
-                        setCompletedPomodoros(newCount);
-                        setMode(newCount % 3 === 0 ? 'longBreak' : 'shortBreak');
-                        setTimeLeft(newCount % 3 === 0 ? 15 * 60 : 5 * 60);
-                    } else {
-                        setMode('work');
-                        setTimeLeft(25 * 60);
+                        setCompletedPomodoros(c => c + 1);
                     }
                 }
                 return () => clearInterval(interval);
             }, [isRunning, timeLeft, mode, completedPomodoros]);
 
-            const progress = (timeLeft / getTotalTime()) * 100;
-            const circumference = 2 * Math.PI * 75;
-            const strokeDashoffset = circumference - (progress / 100) * circumference;
-            const currentMode = modeColors[mode];
+            const progress = (timeLeft / TIME_CONFIG[mode]) * 100;
+            const strokeDashoffset = CIRCUMFERENCE - (progress / 100) * CIRCUMFERENCE;
 
             const handleStartPause = () => setIsRunning(!isRunning);
-            const handleReset = () => { setIsRunning(false); setTimeLeft(getTotalTime()); };
+            const handleReset = () => { setIsRunning(false); setTimeLeft(getTimeForMode(mode)); };
             const handleSkip = () => {
                 setIsRunning(false);
-                if (mode === 'work') { setMode('shortBreak'); setTimeLeft(5 * 60); }
-                else { setMode('work'); setTimeLeft(25 * 60); }
+                const nextMode = mode === 'work' ? 'shortBreak' : 'work';
+                setMode(nextMode);
+                setTimeLeft(getTimeForMode(nextMode));
             };
 
             const completedDots = completedPomodoros % 3;
@@ -329,8 +341,8 @@
                         React.createElement('svg', { width: '180', height: '180', className: 'ring-svg' },
                             React.createElement('defs', null,
                                 React.createElement('linearGradient', { id: 'gradient', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
-                                    React.createElement('stop', { offset: '0%', stopColor: currentMode.gradient, stopOpacity: '1' }),
-                                    React.createElement('stop', { offset: '100%', stopColor: currentMode.gradient, stopOpacity: '0.7' })
+                                    React.createElement('stop', { offset: '0%', stopColor: currentMode.color, stopOpacity: '1' }),
+                                    React.createElement('stop', { offset: '100%', stopColor: currentMode.color, stopOpacity: '0.7' })
                                 )
                             ),
                             React.createElement('circle', {
@@ -340,7 +352,7 @@
                             React.createElement('circle', {
                                 className: 'ring-progress', cx: '90', cy: '90', r: '75',
                                 strokeWidth: '10', fill: 'none',
-                                strokeDasharray: circumference,
+                                strokeDasharray: CIRCUMFERENCE,
                                 strokeDashoffset: strokeDashoffset,
                                 style: {
                                     transition: 'stroke-dashoffset 0.5s ease-out',
