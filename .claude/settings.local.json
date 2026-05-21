@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx electron *)",
+      "Bash(kill 17248)",
+      "Bash(kill 19356)",
+      "Bash(rm -rf node_modules/.cache)",
+      "Bash(PORT=3000 npm run react)",
+      "Bash(rm -rf build)",
+      "Bash(npm run *)",
+      "Bash(netstat -ano)",
+      "Bash(findstr \":3000\")",
+      "Bash(findstr \"LISTENING\")",
+      "Bash(kill 49824)",
+      "Bash(npm start *)",
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(wsl pkill *)",
+      "Bash(PORT=3000 npm start)",
+      "Bash(PORT=3000 npm run start)",
+      "Bash(START cmd *)"
+    ]
+  }
+}
